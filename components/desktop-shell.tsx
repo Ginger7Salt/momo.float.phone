@@ -1059,6 +1059,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   const [glassPaintPass, setGlassPaintPass] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [activeApp, setActiveApp] = useState<DesktopIconId | null>(null);
+  const [storyReturnChatSessionId, setStoryReturnChatSessionId] = useState<string | null>(null);
   const [facingInitMeetingId,setFacingInitMeetingId]=useState<string|null>(null);
   const [customApps, setCustomApps] = useState<InstalledCustomApp[]>([]);
   // 自定义 APP 桌面图标样式偏好（global = 忽略上传图标走全局效果）
@@ -1119,6 +1120,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   const [draftTheme, setDraftTheme] = useState<ThemeProfile>(() => initialThemeProfile ?? readInitialThemeProfile());
   useEffect(() => {
     activeAppRef.current = activeApp;
+    if (activeApp !== "story") setStoryReturnChatSessionId(null);
   }, [activeApp]);
   // Listen for theme CSS updates from 小卷
   useEffect(() => {
@@ -2476,6 +2478,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
           setResourcesInitialPage(detail.resourcePage === "vn_assets" || detail.resourcePage === "memory" ? detail.resourcePage : "main");
         }
         if(nextAppId==="facing")setFacingInitMeetingId(typeof detail.facingMeetingId==="string"?detail.facingMeetingId:null);
+        setStoryReturnChatSessionId(nextAppId === "story" && activeAppRef.current === "chat"
+          && typeof detail.returnChatSessionId === "string" ? detail.returnChatSessionId : null);
         setActiveApp(nextAppId as DesktopIconId);
         if (detail.sessionId) setChatInitSessionId(detail.sessionId);
         else setChatInitSessionId(null);
@@ -4027,6 +4031,17 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     }
   }, []);
 
+  function closeStoryApp(): void {
+    const session = storyReturnChatSessionId ? findChatSessionById(storyReturnChatSessionId) : null;
+    setStoryReturnChatSessionId(null);
+    if (session && sessionMatchesChatScope(session, loadChatScope())) {
+      setChatInitSessionId(session.id);
+      setActiveApp("chat");
+      return;
+    }
+    setActiveApp(null);
+  }
+
   function renderAppBody() {
     if (!activeApp || !activeIcon) {
       return null;
@@ -4147,7 +4162,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     }
 
     if (activeApp === "story") {
-      return <StoryApp onClose={() => setActiveApp(null)} />;
+      return <StoryApp onClose={closeStoryApp} />;
     }
 
     if (activeApp === "facing") {

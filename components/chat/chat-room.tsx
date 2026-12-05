@@ -4539,8 +4539,11 @@ export function ChatRoom({ session, onBack, onDeleted, onUserMessageSent, contac
     };
 
     const openStoryEntry = async (migration: "summary" | "branch" | "none") => {
+        const launch = () => window.dispatchEvent(new CustomEvent("open-app", {
+            detail: { appId: "story", returnChatSessionId: session.id },
+        }));
         if (session.isGroup) {
-            window.dispatchEvent(new CustomEvent("open-app", { detail: { appId: "story" } }));
+            launch();
             return;
         }
         try {
@@ -4604,7 +4607,7 @@ export function ChatRoom({ session, onBack, onDeleted, onUserMessageSent, contac
             saveStoryLaunchTarget(targetSession);
             setStoryEntryMigrationOpen(false);
             setOfflineTurns([]);
-            window.dispatchEvent(new CustomEvent("open-app", { detail: { appId: "story" } }));
+            launch();
         } catch (error) {
             showChatToast(error instanceof Error ? error.message : "进入剧情失败，请稍后再试");
         }
@@ -4643,6 +4646,14 @@ export function ChatRoom({ session, onBack, onDeleted, onUserMessageSent, contac
             kvSet(CHAT_OFFLINE_MODE_PREFIX + session.id, next ? "1" : "0");
             return next;
         });
+    };
+
+    const handleChatBack = () => {
+        if (offlineMode && !inspection) {
+            toggleOfflineMode();
+            return;
+        }
+        onBack();
     };
 
     const toggleTheaterMode = () => {
@@ -6017,7 +6028,7 @@ export function ChatRoom({ session, onBack, onDeleted, onUserMessageSent, contac
                 <div className="page-header-safe-area" />
                 {isIMessage ? (
                     <div className="page-header-content imessage-private-header">
-                        <ChatUnreadPill sessionId={session.id} onBack={onBack} />
+                        <ChatUnreadPill sessionId={session.id} onBack={handleChatBack} />
                         <button className="imessage-contact-card" type="button" onClick={() => setShowSettings(true)} aria-label={session.isGroup ? "群聊设置" : "联系人详情"}>
                             <span className="imessage-contact-avatar">
                                 {effectiveCharacterAvatar ? <img src={effectiveCharacterAvatar} alt="" /> : <ChatFallbackAvatar />}
@@ -6078,7 +6089,7 @@ export function ChatRoom({ session, onBack, onDeleted, onUserMessageSent, contac
                     </div>
                 ) : (
                     <div className="page-header-content">
-                        <button className="page-back-btn" type="button" data-reverse-target="back" onClick={onBack} aria-label="返回">
+                        <button className="page-back-btn" type="button" data-reverse-target="back" onClick={handleChatBack} aria-label="返回">
                             <ChevronLeft size={24} strokeWidth={1.5} />
                         </button>
                         <span className="page-title" style={{ position: 'relative' }}>
