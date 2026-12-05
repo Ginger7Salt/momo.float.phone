@@ -723,7 +723,6 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
     // 表情包搜索联想：ESC/失焦置 true 隐藏，输入变化重新开启
     const [suggestClosed, setSuggestClosed] = useState(false);
-    const [inputFocused, setInputFocused] = useState(false);
     // 围观群/被禁言：输入与富媒体入口全部锁定，只留线下切换和生成按钮
     const [muteNowTick, setMuteNowTick] = useState(() => Date.now());
     useEffect(() => {
@@ -801,6 +800,7 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
         })),
     ];
 
+    const showSend = Boolean(inputText.trim()) || isGenerating;
     const Entry = isIMessage ? "div" : Fragment;
     const Panels = isIMessage ? "section" : Fragment;
     return (
@@ -809,14 +809,10 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
             data-compact-composer={isIMessage ? "" : undefined}
             data-panel-open={showPlusMenu || showEmojiPanel || showStickerPanel || undefined}
             className="chat-input-bar chat-room-main-pane flex flex-col"
-            onFocusCapture={() => setInputFocused(true)}
-            onBlurCapture={e => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setInputFocused(false);
-            }}
             data-ui="input"
             {...(isIMessage ? { "data-imessage-private": "" } : {})}
             {...(isIMessage && inputText.trim() ? { "data-has-text": "" } : {})}
-            {...(isIMessage && (inputFocused || inputText.trim() || isGenerating) ? { "data-show-send": "" } : {})}
+            {...(isIMessage && showSend ? { "data-show-send": "" } : {})}
         >
             {theaterMode && (
                 <div className="chat-theater-mode-strip" role="status">
@@ -868,7 +864,6 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
                     e.target.style.height = Math.min(e.target.scrollHeight, isIMessage ? 72 : 120) + "px";
                 }}
                 onFocus={(e) => {
-                    setInputFocused(true);
                     if (panelOpen) {
                         e.target.blur();
                         onClosePanels();
@@ -877,10 +872,7 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
                     }
                     setSuggestClosed(false);
                 }}
-                onBlur={() => {
-                    setInputFocused(false);
-                    setSuggestClosed(true);
-                }}
+                onBlur={() => setSuggestClosed(true)}
                 onKeyDown={e => {
                     if (e.key === "Escape") {
                         setSuggestClosed(true);
@@ -917,31 +909,33 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
                 <button onClick={onToggleStickerPanel} disabled={inputLocked} className={`ui-bare-btn text-[var(--c-text)] ${isIMessage ? "chat-sticker-toggle" : ""}`} style={inputLocked ? { opacity: 0.35 } : undefined}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z" /><polyline points="14 3 14 8 21 8" /><path d="M8 13h0" /><path d="M16 13h0" /><path d="M10 17c.5.3 1.2.5 2 .5s1.5-.2 2-.5" /></svg>
                 </button>
-                <button onClick={onTogglePlusMenu} disabled={inputLocked} className={`ui-bare-btn text-[var(--c-text)] ${isIMessage ? "chat-plus-toggle" : ""}`} style={inputLocked ? { opacity: 0.35 } : undefined}>
+                <button onClick={onTogglePlusMenu} disabled={inputLocked} aria-label="聊天功能"
+                    aria-expanded={panelOpen} className={`ui-bare-btn text-[var(--c-text)] ${isIMessage ? "chat-plus-toggle" : ""}`} style={inputLocked ? { opacity: 0.35 } : undefined}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>
                 </button>
-                <button
-                    onClick={handleSubmit}
-                    onMouseDown={e => {
-                        if (!inputText.trim()) e.preventDefault();
-                    }}
-                    disabled={!isGenerating && (inputLocked || !inputText.trim())}
-                    style={inputLocked && !isGenerating ? { opacity: 0.35 } : undefined}
-                    className={`ui-bare-btn text-[var(--c-text)] ${isIMessage ? "chat-send-btn" : ""}`}
-                    aria-label={isGenerating ? "停止本轮生成" : "发送"}
-                    title={isGenerating ? "停止本轮生成" : "发送"}
-                    {...(isGenerating ? { "data-generating": "" } : {})}
-                >
-                    {isGenerating ? (
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="12" r="10" />
-                            <rect x="9" y="9" width="6" height="6" rx="1" />
-                        </svg>
-                    ) : (
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>
-                    )}
-                </button>
-                {isIMessage && (
+                {!isIMessage || showSend ? (
+                    <button
+                        onClick={handleSubmit}
+                        onMouseDown={e => {
+                            if (!inputText.trim()) e.preventDefault();
+                        }}
+                        disabled={!isGenerating && (inputLocked || !inputText.trim())}
+                        style={inputLocked && !isGenerating ? { opacity: 0.35 } : undefined}
+                        className={`ui-bare-btn text-[var(--c-text)] ${isIMessage ? "chat-send-btn" : ""}`}
+                        aria-label={isGenerating ? "停止本轮生成" : "发送"}
+                        title={isGenerating ? "停止本轮生成" : "发送"}
+                        {...(isGenerating ? { "data-generating": "" } : {})}
+                    >
+                        {isGenerating ? (
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10" />
+                                <rect x="9" y="9" width="6" height="6" rx="1" />
+                            </svg>
+                        ) : (
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>
+                        )}
+                    </button>
+                ) : (
                     <button
                         type="button"
                         className="ui-bare-btn text-[var(--c-text)] chat-voice-message-btn"
