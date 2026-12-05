@@ -1425,7 +1425,7 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
                         <div className="mix-sheet-body">
                             <div className="mix-histlimit">
                                 <label htmlFor="mix-history-limit">回传轮数</label>
-                                <input id="mix-history-limit" type="range" min={2} max={60} step={1}
+                                <input id="mix-history-limit" type="range" min={2} max={100} step={1}
                                     value={session.historyLimit ?? 20} aria-valuetext={session.historyLimit ? `最近 ${session.historyLimit} 轮` : "全部"}
                                     onChange={event => setHistoryLimit(Number(event.target.value))} />
                                 <b>{session.historyLimit ? `${session.historyLimit} 轮` : "全部"}</b>
